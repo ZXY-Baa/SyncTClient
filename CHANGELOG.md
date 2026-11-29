@@ -5,27 +5,24 @@ subjects of the commits — the commit-by-commit history is in `git log`.
 
 <!-- New versions go in by hand below this line, above the previous one. -->
 
-## 1.0.3 — 2026-11-29
+## 1.0.2 — noch nicht veroeffentlicht
 
-**A pinned folder now fetches what is inside it**
-
-1.0.2 covered files. A folder, though, is pinned on the folder itself, and its
-contents inherit nothing -- so pinning a folder fetched nothing at all.
-Measured on a folder with twenty-two files: all twenty-two stayed empty, for
-two minutes and counting. The pass now sees pinned folders as well, adopts
-them as "always local" and takes their files with it: twenty-two announced,
-two at a time.
-
-## 1.0.2 — 2026-11-29
-
-**"Always keep on this device" now fetches the file**
+**"Always keep on this device" fetches the file now**
 
 The menu item belongs to Windows, not to this program: it sets a mark on the
 file and nothing else. Nothing fetched the content, so a pinned file stayed a
-placeholder that reads "always available" while its bytes sat elsewhere. A pass
+placeholder reading "always available" while its bytes sat elsewhere. A pass
 over the share now looks for files that are pinned without content and fetches
-them -- the same route "always local" takes, two at a time. Measured: pinned,
-and twenty seconds later the file was here.
+them -- the route "always local" already takes, two at a time. Measured:
+pinned, and twenty seconds later the file was here.
+
+**...and so does a pinned folder**
+
+A folder is pinned on the folder itself, and its contents inherit nothing, so
+pinning a folder fetched nothing at all -- measured on a folder with
+twenty-two files: all twenty-two still empty after two minutes. The pass now
+sees pinned folders as well, adopts them as "always local" (which also covers
+what appears there later) and takes their files with it.
 
 ## 1.0.1 — 2026-11-29
 
