@@ -5,6 +5,17 @@ subjects of the commits — the commit-by-commit history is in `git log`.
 
 <!-- New versions go in by hand below this line, above the previous one. -->
 
+## 1.0.2 — 2026-11-29
+
+**"Always keep on this device" now fetches the file**
+
+The menu item belongs to Windows, not to this program: it sets a mark on the
+file and nothing else. Nothing fetched the content, so a pinned file stayed a
+placeholder that reads "always available" while its bytes sat elsewhere. A pass
+over the share now looks for files that are pinned without content and fetches
+them -- the same route "always local" takes, two at a time. Measured: pinned,
+and twenty seconds later the file was here.
+
 ## 1.0.1 — 2026-11-29
 
 **Freeing space now works the way the menu says**

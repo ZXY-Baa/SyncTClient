@@ -778,6 +778,53 @@ public sealed partial class ShareHost
     /// Der Durchgang stellt nur fest, was zu pruefen ist. Ob eine Datei sich
     /// wirklich geaendert hat, entscheidet erst die Blockliste.
     /// </remarks>
+    /// <summary>
+    /// Holt, was ueber das Menue von Windows angeheftet wurde.
+    /// </summary>
+    /// <remarks>
+    /// "Immer auf diesem Geraet behalten" setzt nur ein Merkmal an der Datei;
+    /// der Inhalt kommt dadurch nicht. Den holt der Anbieter. Ohne diesen
+    /// Durchgang bliebe es bei einem Symbol: der Explorer zeigte "immer
+    /// verfuegbar" fuer eine Datei, die gar nicht hier ist -- angeheftet und
+    /// leer.
+    ///
+    /// Angeheftet wird ueber <see cref="_zuUebertragen"/>, denselben Weg, den
+    /// "vollstaendig lokal" nimmt: zwei gleichzeitig, und die Wiederholung
+    /// ergibt sich aus dem naechsten Durchgang. Was hier schon liegt, bleibt
+    /// unberuehrt.
+    /// </remarks>
+    private void AngeheftetesHolen()
+    {
+        if (IsPaused) return;
+
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = 0
+        };
+
+        try
+        {
+            foreach (var info in new DirectoryInfo(_config.LocalPath).EnumerateFiles("*", options))
+            {
+                if (NameOf(info.FullName) is not { } name) continue;
+
+                var attribute = (uint)info.Attributes;
+
+                if ((attribute & Angeheftet) == 0) continue;
+                if ((attribute & (RecallOnDataAccess | RecallOnOpen | Offline)) == 0) continue;
+
+                if (_zuUebertragen.TryAdd(name, 0))
+                    _log($"[{FolderId}] \"{name}\" ist angeheftet, der Inhalt fehlt -- wird geholt.");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Beim naechsten Takt erneut.
+        }
+    }
+
     private void ScanLocal(bool quiet = false)
     {
         var root = _config.LocalPath;
@@ -2300,6 +2347,9 @@ public sealed partial class ShareHost
 
     private DateTime _markenPruefung;
 
+    /// <summary>Wann zuletzt nach angehefteten Dateien ohne Inhalt gesehen wurde.</summary>
+    private DateTime _angeheftetGeprueft;
+
     /// <summary>Welche Anheft-Merkmale an einem Pfad stehen (0 = keine).</summary>
     private static uint MarkeAn(string pfad)
     {
@@ -2394,6 +2444,14 @@ public sealed partial class ShareHost
                 // ueber den Ordner laeuft stuendlich. Eine Freigabe soll nicht
                 // so lange warten. Deshalb wird an der Wurzel und den obersten
                 // Ordnern nachgesehen: ein paar Attributlesungen je Takt.
+                // Anheften aus dem Menue von Windows. Seltener als der uebrige
+                // Takt: dieser Durchgang sieht jede Datei der Freigabe an.
+                if (DateTime.UtcNow - _angeheftetGeprueft > TimeSpan.FromSeconds(60))
+                {
+                    _angeheftetGeprueft = DateTime.UtcNow;
+                    AngeheftetesHolen();
+                }
+
                 if (DateTime.UtcNow - _markenPruefung > TimeSpan.FromSeconds(10))
                 {
                     _markenPruefung = DateTime.UtcNow;
