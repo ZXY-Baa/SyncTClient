@@ -5,6 +5,17 @@ subjects of the commits — the commit-by-commit history is in `git log`.
 
 <!-- New versions go in by hand below this line, above the previous one. -->
 
+## 1.0.3 — 2026-11-29
+
+**A pinned folder now fetches what is inside it**
+
+1.0.2 covered files. A folder, though, is pinned on the folder itself, and its
+contents inherit nothing -- so pinning a folder fetched nothing at all.
+Measured on a folder with twenty-two files: all twenty-two stayed empty, for
+two minutes and counting. The pass now sees pinned folders as well, adopts
+them as "always local" and takes their files with it: twenty-two announced,
+two at a time.
+
 ## 1.0.2 — 2026-11-29
 
 **"Always keep on this device" now fetches the file**

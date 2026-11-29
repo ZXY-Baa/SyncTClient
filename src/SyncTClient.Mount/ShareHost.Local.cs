@@ -804,6 +804,52 @@ public sealed partial class ShareHost
             AttributesToSkip = 0
         };
 
+        // Ordner zuerst. Windows setzt das Merkmal an dem, was angeklickt
+        // wurde, und das ist bei einem Ordner der Ordner -- sein Inhalt erbt
+        // nichts. Gemessen: ein angehefteter Ordner mit 22 Dateien, alle 22
+        // blieben leer, bis dieser Zweig da war.
+        var oben = new EnumerationOptions
+        {
+            RecurseSubdirectories = false,
+            IgnoreInaccessible = true,
+            AttributesToSkip = 0
+        };
+
+        try
+        {
+            foreach (var dir in new DirectoryInfo(_config.LocalPath).EnumerateDirectories("*", oben))
+            {
+                if (NameOf(dir.FullName) is not { } ordner) continue;
+                if (((uint)dir.Attributes & Angeheftet) == 0) continue;
+
+                var geholt = 0;
+
+                try
+                {
+                    foreach (var drin in dir.EnumerateFiles("*", options))
+                    {
+                        if (NameOf(drin.FullName) is not { } datei) continue;
+                        if (_zuUebertragen.TryAdd(datei, 0)) geholt++;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    continue;
+                }
+
+                // Der Wunsch gilt fuer den ganzen Ordner, auch fuer das, was
+                // spaeter darin entsteht.
+                if (ModusVon(ordner) != true) ModusMerken(ordner, true);
+
+                if (geholt > 0)
+                    _log($"[{FolderId}] \"{ordner}\": {geholt} Dateien sind angeheftet, der Inhalt fehlt -- werden geholt.");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Beim naechsten Takt erneut.
+        }
+
         try
         {
             foreach (var info in new DirectoryInfo(_config.LocalPath).EnumerateFiles("*", options))
