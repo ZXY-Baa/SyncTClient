@@ -300,15 +300,16 @@ public sealed class CacheLimits
 
     private async Task<(int Files, long Bytes)> ShrinkToAsync(string root, long limit, string reason)
     {
-        // Zuerst die billige Frage: hat es vor kurzem schon nicht geklappt?
-        // Dann wird weder gesucht noch gerechnet.
-        if (_erfolglos.TryGetValue(root, out var zuletzt) &&
-            Environment.TickCount64 - zuletzt < Nachfrist.TotalMilliseconds)
-            return (0, 0);
-
         await _evictionLock.WaitAsync().ConfigureAwait(false);
         try
         {
+            // Die Frage steht hinter der Sperre, nicht davor. Beim Start melden
+            // sich die Freigaben gleichzeitig an; vor der Sperre saehen alle
+            // denselben leeren Eintrag und liefen alle los -- gemessen vier
+            // Zeilen in einer Sekunde statt einer.
+            if (_erfolglos.TryGetValue(root, out var zuletzt) &&
+                Environment.TickCount64 - zuletzt < Nachfrist.TotalMilliseconds)
+                return (0, 0);
             HydrationCache[] caches;
             lock (_caches)
                 caches = [.. _caches.Where(c => RootOf(c.RootPath).Equals(root, StringComparison.OrdinalIgnoreCase))];
