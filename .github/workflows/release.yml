@@ -72,6 +72,11 @@ jobs:
             exit 0
           }
 
+          # Signieren ist eine Zugabe, kein Torhueter: scheitert es, wird
+          # trotzdem veroeffentlicht -- unsigniert, mit einer Warnung. Ein
+          # Paket ohne Signatur ist besser als gar keines.
+          try {
+
           $pfx = Join-Path $env:RUNNER_TEMP 'signatur.pfx'
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
 
@@ -93,6 +98,11 @@ jobs:
 
           Remove-Item $pfx -Force
           "Programm signiert."
+
+          }
+          catch {
+            Write-Warning "Signieren nicht moeglich: $($_.Exception.Message)"
+          }
 
       - name: Inno Setup installieren
         run: choco install innosetup -y --no-progress
@@ -131,16 +141,21 @@ jobs:
             Write-Host "Kein Zertifikat hinterlegt - unsigniert."
             exit 0
           }
-          if (-not $env:SIGNTOOL) { throw "SIGNTOOL fehlt; der Signierschritt lief nicht." }
+          try {
+            if (-not $env:SIGNTOOL) { throw "SIGNTOOL fehlt; der Signierschritt lief nicht." }
 
-          $pfx = Join-Path $env:RUNNER_TEMP 'signatur.pfx'
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+            $pfx = Join-Path $env:RUNNER_TEMP 'signatur.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
 
-          & $env:SIGNTOOL sign /f $pfx /p $env:PFX_PASSWORT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $env:PAKET
-          if ($LASTEXITCODE -ne 0) { throw "Signieren des Pakets brach mit $LASTEXITCODE ab." }
+            & $env:SIGNTOOL sign /f $pfx /p $env:PFX_PASSWORT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $env:PAKET
+            if ($LASTEXITCODE -ne 0) { throw "Signieren des Pakets brach mit $LASTEXITCODE ab." }
 
-          Remove-Item $pfx -Force
-          "Paket signiert."
+            Remove-Item $pfx -Force
+            "Paket signiert."
+          }
+          catch {
+            Write-Warning "Paket blieb unsigniert: $($_.Exception.Message)"
+          }
 
       - name: Pruefsumme
         shell: pwsh
