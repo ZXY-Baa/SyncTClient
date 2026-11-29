@@ -5,7 +5,47 @@ subjects of the commits — the commit-by-commit history is in `git log`.
 
 <!-- New versions go in by hand below this line, above the previous one. -->
 
-## 1.0.0 — 2026-11-01
+## 1.0.1 — 2026-11-29
+
+**Freeing space now works the way the menu says**
+
+- *Free up space* from the Explorer's own menu reaches the program now. Before,
+  it left nothing behind but a mark: nothing shrank, and the folder showed as
+  out of sync. The release callbacks of the Cloud Files API were never
+  registered, and the request was never answered -- so every release also ran
+  into the sixty-second deadline in the background.
+- The pin state follows what actually happened. A file is marked "not pinned"
+  only once its content is really gone; a file whose content is still here
+  carries no mark. Before, everything that was selected got the mark at once,
+  and the shell reads that as "available online only" -- for files that were
+  fully present.
+
+**Incoming connections are bounded**
+
+- Eight handshakes at a time, over TCP and over QUIC; the rest are closed
+  immediately and the peer comes back later.
+- Sixty-four requests in flight or waiting per connection; beyond that the peer
+  is told to retry instead of leaving tasks piled up.
+- Six relay invitations at a time.
+- None of these had a limit before.
+
+**Smaller fixes**
+
+- A cancelled read no longer keeps downloading to the end.
+- A failed transfer reports the failure instead of leaving the request to the
+  deadline.
+- A corrupt compressed message is reported as a format error rather than
+  whatever the decoder happened to throw.
+- Eviction no longer retries every few seconds when the limit cannot be met;
+  it waits ninety seconds.
+- The configuration folder gets rights without "Users" and "Everyone" when the
+  program creates it.
+- The release attaches a SHA-256 next to the installer.
+
+**Tests**
+
+- A test project with thirty-one cases -- block lists, framing, version
+  vectors, device ids -- and the build runs it.
 
 First release of this continuation. It no longer follows the original
 project; the version number starts over here.
